@@ -1,5 +1,11 @@
-# OIDC trust between GitHub Actions and the management account. This role is what
-# the iac-management workflows themselves assume, so be careful when changing it.
+# OIDC trust between GitHub Actions and the management account. These roles are what
+# the iac-management workflows themselves assume, so be careful when changing them.
+# This repository is public: only runs on master get admin, and pull requests get a
+# read-only role that is enough for a plan.
+locals {
+  github_oidc_sub_prefix = "repo:${var.organization_name}/iac-management"
+}
+
 resource "aws_iam_openid_connect_provider" "github" {
   url             = "https://token.actions.githubusercontent.com"
   client_id_list  = ["sts.amazonaws.com"]
@@ -16,8 +22,10 @@ resource "aws_iam_role" "github_actions_deploy" {
       Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
       Action    = "sts:AssumeRoleWithWebIdentity"
       Condition = {
-        StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" }
-        StringLike   = { "token.actions.githubusercontent.com:sub" = "repo:${var.organization_name}/iac-management:*" }
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = "${local.github_oidc_sub_prefix}:ref:refs/heads/master"
+        }
       }
     }]
   })
@@ -30,4 +38,28 @@ resource "aws_iam_role" "github_actions_deploy" {
 resource "aws_iam_role_policy_attachment" "github_actions_deploy_admin" {
   role       = aws_iam_role.github_actions_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+resource "aws_iam_role" "github_actions_plan" {
+  name = "GitHubActionsPlanRole"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = "${local.github_oidc_sub_prefix}:pull_request"
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_plan_read_only" {
+  role       = aws_iam_role.github_actions_plan.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
