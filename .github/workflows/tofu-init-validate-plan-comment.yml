@@ -27,6 +27,11 @@ on:
         type: boolean
         required: false
         default: false
+      read-only:
+        description: 'Plan with the read-only roles, for pull requests. Otherwise the deploy role, which only master can assume.'
+        type: boolean
+        required: false
+        default: false
       skip-comment:
         description: 'Skip commenting on the PR'
         type: boolean
@@ -49,6 +54,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changes: ${{ steps.plan.outputs.changes }}
+    env:
+      # Only read by the bootstrap stage, which plans inside every member account.
+      TF_VAR_member_account_role_name: ${{ inputs.read-only && 'IacManagementReadOnlyRole' || 'OrganizationAccountAccessRole' }}
 
     steps:
       - name: Checkout code
@@ -57,7 +65,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::061286906622:role/GitHubActionsDeployRole
+          role-to-assume: ${{ inputs.read-only && 'arn:aws:iam::061286906622:role/GitHubActionsPlanRole' || 'arn:aws:iam::061286906622:role/GitHubActionsDeployRole' }}
           role-session-name: GitHubActionsSession
           aws-region: eu-west-1
 

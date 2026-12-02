@@ -77,3 +77,23 @@ resource "aws_s3_bucket_public_access_block" "block_public_access" {
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
+
+# Read-only role for pull request plans of the bootstrap stage, so a pull request never
+# gets OrganizationAccountAccessRole (admin) in this account.
+resource "aws_iam_role" "plan_read_only" {
+  name = "IacManagementReadOnlyRole"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = var.plan_role_arn }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "plan_read_only" {
+  role       = aws_iam_role.plan_read_only.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
