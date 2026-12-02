@@ -30,7 +30,7 @@ provider "aws" {
   alias    = "by_account"
 
   assume_role {
-    role_arn = "arn:aws:iam::${each.key}:role/OrganizationAccountAccessRole"
+    role_arn = "arn:aws:iam::${each.key}:role/${var.member_account_role_name}"
   }
 }
 
@@ -43,6 +43,7 @@ module "account_bootstrap" {
   organization_name = var.organization_name
   iac_repo_name     = each.value.iac_repo_name
   environment       = each.value.environment
+  plan_role_arn     = "arn:aws:iam::${data.aws_caller_identity.management.account_id}:role/GitHubActionsPlanRole"
   providers = {
     aws = aws.by_account[each.value.account_id]
   }

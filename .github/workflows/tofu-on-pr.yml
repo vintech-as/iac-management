@@ -23,6 +23,7 @@ jobs:
     with:
       working-directory: 'environments/main'
       var-file-path: 'config/projects.tfvars'
+      read-only: true
     secrets: inherit
 
   tofu-plan-bootstrap:
@@ -33,6 +34,7 @@ jobs:
       var-file-path: ''
       upstream-state-key: 'main/terraform.tfstate'
       upstream-output: 'bootstrap_configs'
+      read-only: true
     secrets: inherit
 
   tofu-plan-project-iac-repo:
@@ -43,4 +45,5 @@ jobs:
       var-file-path: 'config/projects.tfvars'
       upstream-state-key: 'bootstrap/terraform.tfstate'
       upstream-output: 'iac_repo_configs'
+      read-only: true
     secrets: inherit

@@ -63,3 +63,19 @@ resource "aws_iam_role_policy_attachment" "github_actions_plan_read_only" {
   role       = aws_iam_role.github_actions_plan.name
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
+
+# The bootstrap stage plans in every member account. In pull requests it does that
+# through the read-only role bootstrap creates there (see modules/account-bootstrap).
+resource "aws_iam_role_policy" "github_actions_plan_member_accounts" {
+  name = "AssumeMemberAccountReadOnlyRole"
+  role = aws_iam_role.github_actions_plan.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "sts:AssumeRole"
+      Resource = "arn:aws:iam::*:role/IacManagementReadOnlyRole"
+    }]
+  })
+}

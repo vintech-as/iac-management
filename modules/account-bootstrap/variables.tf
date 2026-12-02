@@ -24,3 +24,8 @@ variable "environment" {
   description = "The name of the AWS environment"
   type        = string
 }
+
+variable "plan_role_arn" {
+  description = "Role in the management account that pull request plans run as, allowed to assume this account's read-only role"
+  type        = string
+}
